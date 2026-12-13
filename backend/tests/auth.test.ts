@@ -177,6 +177,38 @@ describe('Auth API', () => {
         .get('/protected')
         .set('Authorization', 'Bearer invalid.jwt.token');
       expect(badJwt.status).toBe(401);
+
+      const emptyBearer = await request(testApp)
+        .get('/protected')
+        .set('Authorization', 'Bearer    ');
+      expect(emptyBearer.status).toBe(401);
+
+      const incompletePayloadToken = jwt.sign({ email: 'x@example.com' }, env.jwtSecret);
+      const incompleteJwt = await request(testApp)
+        .get('/protected')
+        .set('Authorization', `Bearer ${incompletePayloadToken}`);
+      expect(incompleteJwt.status).toBe(401);
+    });
+
+    it('returns 400 on malformed JSON and 500 on unexpected errors in errorHandler', async () => {
+      const testApp = express();
+      testApp.use(express.json());
+      testApp.post('/echo', (req, res) => res.json(req.body));
+      testApp.get('/boom', () => {
+        throw new Error('Unexpected failure');
+      });
+      testApp.use(errorHandler);
+
+      const badJson = await request(testApp)
+        .post('/echo')
+        .set('Content-Type', 'application/json')
+        .send('{"broken":');
+      expect(badJson.status).toBe(400);
+      expect(badJson.body).toEqual({ error: { message: 'Invalid JSON payload' } });
+
+      const boom = await request(testApp).get('/boom');
+      expect(boom.status).toBe(500);
+      expect(boom.body).toEqual({ error: { message: 'Internal server error' } });
     });
 
     it('allows requests with a valid JWT and attaches user', async () => {
