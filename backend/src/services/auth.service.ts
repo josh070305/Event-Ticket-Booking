@@ -20,6 +20,24 @@ function signToken(user: { id: number; email: string; role: 'USER' | 'ADMIN' }):
   });
 }
 
+function buildAuthPayload(record: {
+  id: number;
+  name: string;
+  email: string;
+  role: 'USER' | 'ADMIN';
+}): AuthPayload {
+  const user = {
+    id: record.id,
+    name: record.name,
+    email: record.email,
+    role: record.role,
+  };
+  return {
+    token: signToken(user),
+    user,
+  };
+}
+
 /**
  * Register a new standard user. Any client-supplied role is ignored.
  */
@@ -44,17 +62,7 @@ export async function registerUser(input: {
     },
   });
 
-  const user = {
-    id: created.id,
-    name: created.name,
-    email: created.email,
-    role: created.role,
-  };
-
-  return {
-    token: signToken(user),
-    user,
-  };
+  return buildAuthPayload(created);
 }
 
 /**
@@ -75,15 +83,5 @@ export async function loginUser(input: {
     throw new AppError('Invalid email or password', 401);
   }
 
-  const user = {
-    id: found.id,
-    name: found.name,
-    email: found.email,
-    role: found.role,
-  };
-
-  return {
-    token: signToken(user),
-    user,
-  };
+  return buildAuthPayload(found);
 }
