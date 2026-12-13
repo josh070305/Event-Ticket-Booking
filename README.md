@@ -119,7 +119,20 @@ Error responses use `{ "error": { "message": "..." } }` with status codes `400`,
 
 ## Screenshots
 
-UI screenshots can be placed in the `screenshots/` directory (`./screenshots/`).
+### Login Page
+![Login Page](screenshots/login%20page.png)
+
+### Upcoming Events Dashboard
+![Upcoming Events Dashboard](screenshots/dashboard%20page.png)
+
+### Search & Filters
+![Search and Filters](screenshots/search%20page.png)
+
+### My Bookings
+![My Bookings](screenshots/my%20booking%20page.png)
+
+### Admin Event Management
+![Admin Event Management](screenshots/admin%20page.png)
 
 ## My AI Usage
 
