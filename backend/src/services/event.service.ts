@@ -1,4 +1,4 @@
-import { Event } from '@prisma/client';
+import { Event, Prisma } from '@prisma/client';
 import { prisma } from '../db/prisma';
 import { AppError } from '../errors/AppError';
 
@@ -139,4 +139,62 @@ export async function deleteEvent(id: number): Promise<void> {
     where: { id },
     data: { deletedAt: new Date() },
   });
+}
+
+export interface SearchEventFilters {
+  name?: string;
+  venue?: string;
+  category?: string;
+  from?: string;
+  to?: string;
+  minPrice?: number;
+  maxPrice?: number;
+}
+
+/**
+ * Search upcoming non-deleted events using combinable filters, ordered soonest first.
+ */
+export async function searchUpcomingEvents(filters: SearchEventFilters): Promise<EventDTO[]> {
+  const now = new Date();
+  const dateFilter: Prisma.DateTimeFilter = { gt: now };
+
+  if (filters.from) {
+    const fromDate = new Date(filters.from);
+    if (fromDate > now) {
+      dateFilter.gte = fromDate;
+    }
+  }
+
+  if (filters.to) {
+    const toDate = /^\d{4}-\d{2}-\d{2}$/.test(filters.to)
+      ? new Date(`${filters.to}T23:59:59.999Z`)
+      : new Date(filters.to);
+    dateFilter.lte = toDate;
+  }
+
+  const priceFilter: Prisma.IntFilter = {};
+  if (filters.minPrice !== undefined) {
+    priceFilter.gte = Math.round(filters.minPrice * 100);
+  }
+  if (filters.maxPrice !== undefined) {
+    priceFilter.lte = Math.round(filters.maxPrice * 100);
+  }
+
+  const where: Prisma.EventWhereInput = {
+    deletedAt: null,
+    dateTime: dateFilter,
+    ...(filters.name ? { name: { contains: filters.name } } : {}),
+    ...(filters.venue ? { venue: { contains: filters.venue } } : {}),
+    ...(filters.category ? { category: { contains: filters.category } } : {}),
+    ...(filters.minPrice !== undefined || filters.maxPrice !== undefined
+      ? { priceInPaise: priceFilter }
+      : {}),
+  };
+
+  const events = await prisma.event.findMany({
+    where,
+    orderBy: { dateTime: 'asc' },
+  });
+
+  return events.map(formatEvent);
 }

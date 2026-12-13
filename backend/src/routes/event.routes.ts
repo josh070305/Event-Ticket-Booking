@@ -3,6 +3,7 @@ import {
   createEventHandler,
   deleteEventHandler,
   listEvents,
+  searchEventsHandler,
   updateEventHandler,
 } from '../controllers/event.controller';
 import { authenticate } from '../middleware/authenticate';
@@ -12,6 +13,8 @@ const router = Router();
 
 router.use(authenticate);
 
+// Declare /search before any /:id routes so "search" is never parsed as an event ID
+router.get('/search', searchEventsHandler);
 router.get('/', listEvents);
 router.post('/', requireAdmin, createEventHandler);
 router.put('/:id', requireAdmin, updateEventHandler);

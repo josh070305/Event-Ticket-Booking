@@ -55,3 +55,35 @@ export const updateEventSchema = createEventSchema
   .refine((data) => Object.keys(data).length > 0, {
     message: 'At least one field must be provided for update',
   });
+
+const emptyToUndefined = (value: unknown) =>
+  typeof value === 'string' && value.trim() === '' ? undefined : value;
+
+const optionalQueryString = z.preprocess(emptyToUndefined, z.string().trim().optional());
+
+const optionalQueryDate = z.preprocess(
+  emptyToUndefined,
+  z
+    .string()
+    .refine((val) => !Number.isNaN(Date.parse(val)), 'Valid date filter is required')
+    .optional()
+);
+
+const optionalQueryPrice = z.preprocess(
+  (value) => (value === undefined || (typeof value === 'string' && value.trim() === '') ? undefined : Number(value)),
+  z
+    .number({ invalid_type_error: 'Price filter must be a valid number' })
+    .finite('Price filter must be a finite number')
+    .nonnegative('Price filter must be 0 or greater')
+    .optional()
+);
+
+export const searchEventsSchema = z.object({
+  name: optionalQueryString,
+  venue: optionalQueryString,
+  category: optionalQueryString,
+  from: optionalQueryDate,
+  to: optionalQueryDate,
+  minPrice: optionalQueryPrice,
+  maxPrice: optionalQueryPrice,
+});

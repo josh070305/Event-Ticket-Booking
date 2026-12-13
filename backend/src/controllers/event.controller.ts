@@ -4,9 +4,14 @@ import {
   createEvent,
   deleteEvent,
   listUpcomingEvents,
+  searchUpcomingEvents,
   updateEvent,
 } from '../services/event.service';
-import { createEventSchema, updateEventSchema } from '../validation/schemas';
+import {
+  createEventSchema,
+  searchEventsSchema,
+  updateEventSchema,
+} from '../validation/schemas';
 
 export function parseIdParam(rawId: string): number {
   const parsed = Number(rawId);
@@ -67,6 +72,20 @@ export async function deleteEventHandler(
     const id = parseIdParam(req.params.id);
     await deleteEvent(id);
     res.status(200).json({ message: 'Event deleted' });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function searchEventsHandler(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const filters = searchEventsSchema.parse(req.query);
+    const events = await searchUpcomingEvents(filters);
+    res.status(200).json({ events });
   } catch (err) {
     next(err);
   }
