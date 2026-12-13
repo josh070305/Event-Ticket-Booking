@@ -20,3 +20,38 @@ export const loginSchema = z.object({
     .string({ required_error: 'Password is required' })
     .min(1, 'Password is required'),
 });
+
+const dateTimeSchema = z
+  .string({ required_error: 'Date and time is required' })
+  .refine((val) => !Number.isNaN(Date.parse(val)), 'Valid dateTime is required');
+
+export const createEventSchema = z.object({
+  code: z.string({ required_error: 'Code is required' }).trim().min(1, 'Code is required'),
+  name: z.string({ required_error: 'Name is required' }).trim().min(1, 'Name is required'),
+  venue: z.string({ required_error: 'Venue is required' }).trim().min(1, 'Venue is required'),
+  category: z
+    .string({ required_error: 'Category is required' })
+    .trim()
+    .min(1, 'Category is required'),
+  dateTime: dateTimeSchema,
+  price: z
+    .number({
+      required_error: 'Price is required',
+      invalid_type_error: 'Price must be a number',
+    })
+    .finite('Price must be a finite number')
+    .nonnegative('Price must be 0 or greater'),
+  seatsAvailable: z
+    .number({
+      required_error: 'Seats available is required',
+      invalid_type_error: 'Seats available must be a number',
+    })
+    .int('Seats available must be a whole number')
+    .min(0, 'Seats available must be 0 or greater'),
+});
+
+export const updateEventSchema = createEventSchema
+  .partial()
+  .refine((data) => Object.keys(data).length > 0, {
+    message: 'At least one field must be provided for update',
+  });
