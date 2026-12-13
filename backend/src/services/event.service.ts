@@ -198,3 +198,24 @@ export async function searchUpcomingEvents(filters: SearchEventFilters): Promise
 
   return events.map(formatEvent);
 }
+
+/**
+ * Increase available seats for an active event.
+ */
+export async function addEventSeats(id: number, seats: number): Promise<EventDTO> {
+  const existing = await prisma.event.findFirst({
+    where: { id, deletedAt: null },
+  });
+  if (!existing) {
+    throw new AppError('Event not found', 404);
+  }
+
+  const updated = await prisma.event.update({
+    where: { id },
+    data: {
+      seatsAvailable: { increment: seats },
+    },
+  });
+
+  return formatEvent(updated);
+}

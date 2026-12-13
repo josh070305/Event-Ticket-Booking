@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import { AppError } from '../errors/AppError';
 import {
+  addEventSeats,
   createEvent,
   deleteEvent,
   listUpcomingEvents,
@@ -8,6 +9,7 @@ import {
   updateEvent,
 } from '../services/event.service';
 import {
+  addSeatsSchema,
   createEventSchema,
   searchEventsSchema,
   updateEventSchema,
@@ -86,6 +88,21 @@ export async function searchEventsHandler(
     const filters = searchEventsSchema.parse(req.query);
     const events = await searchUpcomingEvents(filters);
     res.status(200).json({ events });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function addSeatsHandler(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
+  try {
+    const id = parseIdParam(req.params.id);
+    const { seats } = addSeatsSchema.parse(req.body);
+    const event = await addEventSeats(id, seats);
+    res.status(200).json({ event });
   } catch (err) {
     next(err);
   }
