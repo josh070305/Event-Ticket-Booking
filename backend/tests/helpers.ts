@@ -40,3 +40,46 @@ export async function createTestAdmin(overrides?: {
     role: 'ADMIN',
   });
 }
+
+export async function createTestEvent(overrides?: {
+  code?: string;
+  name?: string;
+  venue?: string;
+  category?: string;
+  dateTime?: Date;
+  priceInPaise?: number;
+  seatsAvailable?: number;
+  deletedAt?: Date | null;
+}) {
+  const uniqueSuffix = Math.floor(Math.random() * 1_000_000);
+  return prisma.event.create({
+    data: {
+      code: overrides?.code ?? `EVT-${Date.now()}-${uniqueSuffix}`,
+      name: overrides?.name ?? 'Sample Concert',
+      venue: overrides?.venue ?? 'Main Arena',
+      category: overrides?.category ?? 'Music',
+      dateTime: overrides?.dateTime ?? new Date(Date.now() + 24 * 60 * 60 * 1000),
+      priceInPaise: overrides?.priceInPaise ?? 50000,
+      seatsAvailable: overrides?.seatsAvailable ?? 100,
+      deletedAt: overrides?.deletedAt ?? null,
+    },
+  });
+}
+
+export async function createTestBooking(params: {
+  userId: number;
+  eventId: number;
+  tickets?: number;
+  totalPriceInPaise?: number;
+  status?: 'confirmed' | 'cancelled';
+}) {
+  return prisma.booking.create({
+    data: {
+      userId: params.userId,
+      eventId: params.eventId,
+      tickets: params.tickets ?? 2,
+      totalPriceInPaise: params.totalPriceInPaise ?? 100000,
+      status: params.status ?? 'confirmed',
+    },
+  });
+}
